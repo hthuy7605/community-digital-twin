@@ -1,8 +1,11 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { runSimulationApi } from "../api/client";
 import { AssumptionsPanel } from "../components/AssumptionsPanel";
 import { DisclaimerBanner } from "../components/DisclaimerBanner";
+import { ParamTooltip } from "../components/ParamTooltip";
+import { PARAMETER_GUIDES, type ParameterKey } from "../data/parameterGuides";
 import type { SimulationConfig } from "../types/simulation";
 
 const SAMPLE_CONFIG: SimulationConfig = {
@@ -68,5 +71,50 @@ describe("Base educational components & API client", () => {
       expect.objectContaining({ signal: controller.signal }),
     );
     vi.unstubAllGlobals();
+  });
+
+  it("defines structured guidance for all 14 editable simulation parameters", () => {
+    const expectedKeys: ParameterKey[] = [
+      "population",
+      "horizon_days",
+      "uncertainty_pct",
+      "trials",
+      "seed",
+      "severity_pct",
+      "start_day",
+      "duration_days",
+      "recovery_days",
+      "demand_surge_pct",
+      "extra_reserve_days",
+      "rationing_pct",
+      "emergency_supply_pct",
+      "aid_delay_days",
+    ];
+    expect(Object.keys(PARAMETER_GUIDES).sort()).toEqual([...expectedKeys].sort());
+    for (const key of expectedKeys) {
+      const guide = PARAMETER_GUIDES[key];
+      expect(guide.summary.length).toBeGreaterThan(15);
+      expect(guide.increase.length).toBeGreaterThan(15);
+      expect(guide.decrease.length).toBeGreaterThan(15);
+      expect(guide.interaction.length).toBeGreaterThan(15);
+    }
+  });
+
+  it("reveals parameter tooltip on hover and dismisses on Escape", async () => {
+    const user = userEvent.setup();
+    render(<ParamTooltip label="Outage Duration" guide={PARAMETER_GUIDES.duration_days} />);
+
+    const trigger = screen.getByRole("button", { name: /about outage duration/i });
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+
+    await user.hover(trigger);
+    const tooltip = screen.getByRole("tooltip");
+    expect(tooltip).toHaveTextContent(/higher/i);
+    expect(tooltip).toHaveTextContent(/lower/i);
+    expect(tooltip).toHaveTextContent(/interaction/i);
+    expect(tooltip).toHaveTextContent(PARAMETER_GUIDES.duration_days.interaction);
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
   });
 });

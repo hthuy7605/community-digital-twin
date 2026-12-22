@@ -1,5 +1,6 @@
 import { Bookmark, Play, RotateCcw, Save, Sliders, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import { PARAMETER_GUIDES, type ParameterGuide } from "../data/parameterGuides";
 import type {
   DisruptionConfig,
   InterventionConfig,
@@ -8,6 +9,7 @@ import type {
   ScenarioPreset,
   SimulationConfig,
 } from "../types/simulation";
+import { ParamTooltip } from "./ParamTooltip";
 
 interface ControlPanelProps {
   presets: ScenarioPreset[];
@@ -38,6 +40,7 @@ interface SliderRowProps {
   max: number;
   step?: number;
   suffix?: string;
+  guide: ParameterGuide;
   onChange: (value: number) => void;
 }
 
@@ -49,14 +52,20 @@ function SliderRow({
   max,
   step = 1,
   suffix = "",
+  guide,
   onChange,
 }: SliderRowProps) {
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between text-xs">
-        <label htmlFor={id} className="font-medium text-slate-700">
-          {label}
-        </label>
+        <ParamTooltip label={label} guide={guide}>
+          <label
+            htmlFor={id}
+            className="cursor-help font-medium text-slate-700 decoration-slate-300 decoration-dotted underline-offset-2 hover:underline"
+          >
+            {label}
+          </label>
+        </ParamTooltip>
         <span className="font-semibold text-slate-900 tabular-nums">
           {value}
           {suffix}
@@ -177,6 +186,7 @@ export function ControlPanel({
           min={500}
           max={50000}
           step={500}
+          guide={PARAMETER_GUIDES.population}
           onChange={(population) => onChangeConfig({ ...config, population })}
         />
         <SliderRow
@@ -186,6 +196,7 @@ export function ControlPanel({
           min={7}
           max={60}
           suffix=" days"
+          guide={PARAMETER_GUIDES.horizon_days}
           onChange={(horizon_days) =>
             onChangeConfig({
               ...config,
@@ -214,13 +225,19 @@ export function ControlPanel({
           min={0}
           max={40}
           suffix="%"
+          guide={PARAMETER_GUIDES.uncertainty_pct}
           onChange={(uncertainty_pct) => onChangeConfig({ ...config, uncertainty_pct })}
         />
         <div className="grid grid-cols-2 gap-2.5 pt-1">
           <div>
-            <label htmlFor="trials-input" className="block text-[11px] font-medium text-slate-600">
-              Monte Carlo Trials
-            </label>
+            <ParamTooltip label="Monte Carlo Trials" guide={PARAMETER_GUIDES.trials}>
+              <label
+                htmlFor="trials-input"
+                className="block cursor-help text-[11px] font-medium text-slate-600 decoration-slate-300 decoration-dotted underline-offset-2 hover:underline"
+              >
+                Monte Carlo Trials
+              </label>
+            </ParamTooltip>
             <input
               id="trials-input"
               type="number"
@@ -238,9 +255,14 @@ export function ControlPanel({
             />
           </div>
           <div>
-            <label htmlFor="seed-input" className="block text-[11px] font-medium text-slate-600">
-              Random Seed
-            </label>
+            <ParamTooltip label="Random Seed" guide={PARAMETER_GUIDES.seed}>
+              <label
+                htmlFor="seed-input"
+                className="block cursor-help text-[11px] font-medium text-slate-600 decoration-slate-300 decoration-dotted underline-offset-2 hover:underline"
+              >
+                Random Seed
+              </label>
+            </ParamTooltip>
             <input
               id="seed-input"
               type="number"
@@ -274,6 +296,7 @@ export function ControlPanel({
           max={100}
           step={5}
           suffix="%"
+          guide={PARAMETER_GUIDES.severity_pct}
           onChange={(severity_pct) => updateDisruption({ severity_pct })}
         />
         <SliderRow
@@ -283,6 +306,7 @@ export function ControlPanel({
           min={1}
           max={config.horizon_days}
           suffix=""
+          guide={PARAMETER_GUIDES.start_day}
           onChange={(start_day) => updateDisruption({ start_day })}
         />
         <SliderRow
@@ -292,6 +316,7 @@ export function ControlPanel({
           min={0}
           max={30}
           suffix=" days"
+          guide={PARAMETER_GUIDES.duration_days}
           onChange={(duration_days) => updateDisruption({ duration_days })}
         />
         <SliderRow
@@ -301,6 +326,7 @@ export function ControlPanel({
           min={0}
           max={15}
           suffix=" days"
+          guide={PARAMETER_GUIDES.recovery_days}
           onChange={(recovery_days) => updateDisruption({ recovery_days })}
         />
         <SliderRow
@@ -311,6 +337,7 @@ export function ControlPanel({
           max={60}
           step={5}
           suffix="%"
+          guide={PARAMETER_GUIDES.demand_surge_pct}
           onChange={(demand_surge_pct) => updateDisruption({ demand_surge_pct })}
         />
       </section>
@@ -345,6 +372,7 @@ export function ControlPanel({
           max={10}
           step={0.5}
           suffix=" days"
+          guide={PARAMETER_GUIDES.extra_reserve_days}
           onChange={(extra_reserve_days) => updateIntervention({ extra_reserve_days })}
         />
         <SliderRow
@@ -355,6 +383,7 @@ export function ControlPanel({
           max={40}
           step={5}
           suffix="%"
+          guide={PARAMETER_GUIDES.rationing_pct}
           onChange={(rationing_pct) => updateIntervention({ rationing_pct })}
         />
         <SliderRow
@@ -365,6 +394,7 @@ export function ControlPanel({
           max={80}
           step={5}
           suffix="%"
+          guide={PARAMETER_GUIDES.emergency_supply_pct}
           onChange={(emergency_supply_pct) => updateIntervention({ emergency_supply_pct })}
         />
         <SliderRow
@@ -374,6 +404,7 @@ export function ControlPanel({
           min={0}
           max={10}
           suffix=" days"
+          guide={PARAMETER_GUIDES.aid_delay_days}
           onChange={(aid_delay_days) => updateIntervention({ aid_delay_days })}
         />
 
