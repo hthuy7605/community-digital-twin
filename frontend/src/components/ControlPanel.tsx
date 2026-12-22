@@ -186,7 +186,26 @@ export function ControlPanel({
           min={7}
           max={60}
           suffix=" days"
-          onChange={(horizon_days) => onChangeConfig({ ...config, horizon_days })}
+          onChange={(horizon_days) =>
+            onChangeConfig({
+              ...config,
+              horizon_days,
+              disruptions: {
+                water: {
+                  ...config.disruptions.water,
+                  start_day: Math.min(config.disruptions.water.start_day, horizon_days),
+                },
+                food: {
+                  ...config.disruptions.food,
+                  start_day: Math.min(config.disruptions.food.start_day, horizon_days),
+                },
+                power: {
+                  ...config.disruptions.power,
+                  start_day: Math.min(config.disruptions.power.start_day, horizon_days),
+                },
+              },
+            })
+          }
         />
         <SliderRow
           id="uncertainty-slider"

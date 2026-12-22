@@ -42,6 +42,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
 
   const simAbortRef = useRef<AbortController | null>(null);
+  const bootAbortRef = useRef<AbortController | null>(null);
 
   const executeSimulation = useCallback(async (nextConfig: SimulationConfig) => {
     simAbortRef.current?.abort();
@@ -69,42 +70,57 @@ export default function App() {
     }
   }, []);
 
-  useEffect(() => {
+  const bootstrap = useCallback(async () => {
+    bootAbortRef.current?.abort();
     const controller = new AbortController();
+    bootAbortRef.current = controller;
 
-    async function bootstrap() {
-      setIsLoading(true);
-      setError(null);
+    setIsLoading(true);
+    setError(null);
+    try {
+      const loadedPresets = await fetchPresets(controller.signal);
+      if (controller.signal.aborted) return;
+
+      let loadedSaved: SavedScenario[] = [];
+      let savedLoadWarning: string | null = null;
       try {
-        const [loadedPresets, loadedSaved] = await Promise.all([
-          fetchPresets(controller.signal),
-          fetchSavedScenarios(controller.signal).catch(() => [] as SavedScenario[]),
-        ]);
-        if (controller.signal.aborted) return;
+        loadedSaved = await fetchSavedScenarios(controller.signal);
+      } catch (savedErr) {
+        if (savedErr instanceof DOMException && savedErr.name === "AbortError") return;
+        savedLoadWarning =
+          savedErr instanceof Error
+            ? `Saved scenarios unavailable: ${savedErr.message}`
+            : "Saved scenarios unavailable.";
+      }
+      if (controller.signal.aborted) return;
 
-        setPresets(loadedPresets);
-        setSavedScenarios(loadedSaved);
-        if (loadedPresets.length > 0) {
-          const initial = loadedPresets[0];
-          setActivePresetId(initial.id);
-          setConfig(initial.config);
-          await executeSimulation(initial.config);
-        } else {
-          setIsLoading(false);
+      setPresets(loadedPresets);
+      setSavedScenarios(loadedSaved);
+      if (loadedPresets.length > 0) {
+        const initial = loadedPresets[0];
+        setActivePresetId(initial.id);
+        setConfig(initial.config);
+        await executeSimulation(initial.config);
+        if (savedLoadWarning && !controller.signal.aborted) {
+          setError(savedLoadWarning);
         }
-      } catch (err) {
-        if (err instanceof DOMException && err.name === "AbortError") return;
-        setError(err instanceof Error ? err.message : "Failed to initialize simulator.");
+      } else {
         setIsLoading(false);
       }
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      setError(err instanceof Error ? err.message : "Failed to initialize simulator.");
+      setIsLoading(false);
     }
+  }, [executeSimulation]);
 
+  useEffect(() => {
     void bootstrap();
     return () => {
-      controller.abort();
+      bootAbortRef.current?.abort();
       simAbortRef.current?.abort();
     };
-  }, [executeSimulation]);
+  }, [bootstrap]);
 
   const handleSelectPreset = (preset: ScenarioPreset) => {
     setActivePresetId(preset.id);
@@ -125,8 +141,13 @@ export default function App() {
   };
 
   const handleDeleteScenario = async (scenarioId: string) => {
-    await deleteScenarioApi(scenarioId);
-    setSavedScenarios((prev) => prev.filter((item) => item.id !== scenarioId));
+    try {
+      setError(null);
+      await deleteScenarioApi(scenarioId);
+      setSavedScenarios((prev) => prev.filter((item) => item.id !== scenarioId));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to delete saved scenario.");
+    }
   };
 
   const handleChangeConfig = (next: SimulationConfig) => {
@@ -185,16 +206,14 @@ export default function App() {
               <span className="font-semibold">Simulation error: </span>
               {error}
             </div>
-            {config && (
-              <button
-                type="button"
-                onClick={() => void executeSimulation(config)}
-                className="inline-flex items-center gap-1.5 rounded-md bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-800"
-              >
-                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                Retry
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => (config ? void executeSimulation(config) : void bootstrap())}
+              className="inline-flex items-center gap-1.5 rounded-md bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-800"
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              Retry
+            </button>
           </div>
         )}
 
@@ -214,8 +233,12 @@ export default function App() {
               onChangeConfig={handleChangeConfig}
               onRunSimulation={() => void executeSimulation(config)}
             />
-          ) : (
+          ) : isLoading ? (
             <div className="h-96 animate-pulse rounded-xl border border-slate-200 bg-white p-4" />
+          ) : (
+            <div className="flex h-48 flex-col items-center justify-center rounded-xl border border-slate-200 bg-white p-4 text-center text-xs text-slate-500">
+              <p>Controls unavailable while backend is unreachable.</p>
+            </div>
           )}
 
           <div className="min-w-0 space-y-5">

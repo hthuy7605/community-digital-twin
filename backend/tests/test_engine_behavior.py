@@ -10,6 +10,7 @@ from community_twin.simulation.engine import run_simulation
 from community_twin.simulation.models import (
     DEFAULT_RESOURCE_SPECS,
     DisruptionConfig,
+    DisruptionWindow,
     InterventionConfig,
     ResourceKey,
     ResourceSpec,
@@ -229,6 +230,9 @@ def test_disruption_beyond_horizon_and_cross_resource_isolation() -> None:
     res_b = run_simulation(cfg_b)
     assert len(res_a.baseline.resources["water"].gap) == 14
     assert res_a.baseline.resources["water"].kpis.total_unmet_demand_p50 == 0.0
+    assert res_a.disruption_windows["water"] == DisruptionWindow(
+        start_day=0, end_day=0, recovery_end_day=0
+    )
     assert res_a.baseline.resources["food"] == res_b.baseline.resources["food"]
     assert res_a.baseline.resources["water"] == res_b.baseline.resources["water"]
 

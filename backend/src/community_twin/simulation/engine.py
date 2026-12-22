@@ -309,18 +309,20 @@ def run_simulation(config: SimulationConfig) -> SimulationResult:
         intervention_resources[rkey] = int_series
         comparisons[rkey] = _compute_comparison(base_series, int_series)
 
-        if disruption.duration_days > 0 and disruption.severity_pct > 0.0:
+        if (
+            disruption.duration_days > 0
+            and disruption.severity_pct > 0.0
+            and disruption.start_day <= config.horizon_days
+        ):
             end_day = min(config.horizon_days, disruption.start_day + disruption.duration_days - 1)
             recovery_end_day = min(
                 config.horizon_days,
                 disruption.start_day + disruption.duration_days + disruption.recovery_days - 1,
             )
             windows[rkey] = DisruptionWindow(
-                start_day=min(config.horizon_days, disruption.start_day),
-                end_day=max(min(config.horizon_days, disruption.start_day), end_day),
-                recovery_end_day=max(
-                    min(config.horizon_days, disruption.start_day), recovery_end_day
-                ),
+                start_day=disruption.start_day,
+                end_day=max(disruption.start_day, end_day),
+                recovery_end_day=max(disruption.start_day, recovery_end_day),
             )
         else:
             windows[rkey] = DisruptionWindow(start_day=0, end_day=0, recovery_end_day=0)

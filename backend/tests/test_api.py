@@ -108,3 +108,11 @@ def test_scenarios_crud_lifecycle_and_validation(tmp_path: Path) -> None:
 
         assert client.delete(f"/api/v1/scenarios/{scenario_id}").status_code == 204
         assert client.delete(f"/api/v1/scenarios/{scenario_id}").status_code == 404
+
+
+def test_health_returns_503_when_database_degraded(tmp_path: Path) -> None:
+    with _make_client(tmp_path) as client:
+        client.app.state.repo.ping = lambda: False  # type: ignore[union-attr]
+        health = client.get("/api/v1/health")
+        assert health.status_code == 503
+        assert health.json() == {"status": "degraded", "database": "error"}

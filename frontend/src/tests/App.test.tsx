@@ -275,4 +275,48 @@ describe("Community Digital Twin App", () => {
     expect(alert).toHaveTextContent(/backend unreachable/i);
     expect(screen.getByRole("button", { name: /retry/i })).toBeInTheDocument();
   });
+
+  it("shows Retry on initial bootstrap outage and recovers cleanly", async () => {
+    const user = userEvent.setup();
+    const presetsSpy = vi
+      .spyOn(client, "fetchPresets")
+      .mockRejectedValueOnce(new Error("API offline"))
+      .mockResolvedValueOnce(MOCK_PRESETS);
+    vi.spyOn(client, "fetchSavedScenarios").mockResolvedValue([]);
+    vi.spyOn(client, "runSimulationApi").mockResolvedValue(makeResponse());
+
+    render(<App />);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/api offline/i);
+
+    const retryBtn = screen.getByRole("button", { name: /retry/i });
+    await user.click(retryBtn);
+
+    expect(presetsSpy).toHaveBeenCalledTimes(2);
+    expect(await screen.findByText(/-75\.0%/)).toBeInTheDocument();
+  });
+
+  it("surfaces an alert when deleting a saved scenario fails", async () => {
+    const user = userEvent.setup();
+    const saved: SavedScenario = {
+      id: "scen-err",
+      name: "Harbor Drill",
+      description: "Test delete failure",
+      config: MOCK_PRESETS[0].config,
+      created_at: "2026-12-22T00:00:00Z",
+    };
+
+    vi.spyOn(client, "fetchPresets").mockResolvedValue(MOCK_PRESETS);
+    vi.spyOn(client, "fetchSavedScenarios").mockResolvedValue([saved]);
+    vi.spyOn(client, "runSimulationApi").mockResolvedValue(makeResponse());
+    vi.spyOn(client, "deleteScenarioApi").mockRejectedValue(new Error("Delete failed"));
+
+    render(<App />);
+    await screen.findByText("Harbor Drill");
+    await user.click(screen.getByRole("button", { name: /delete harbor drill/i }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/delete failed/i);
+    expect(screen.getByText("Harbor Drill")).toBeInTheDocument();
+  });
 });

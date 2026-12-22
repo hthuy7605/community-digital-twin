@@ -25,9 +25,11 @@ def _get_repo(request: Request) -> ScenarioRepository:
 
 
 @router.get("/health", response_model=HealthResponse)
-def health_check(request: Request) -> HealthResponse:
+def health_check(request: Request, response: Response) -> HealthResponse:
     """Verify service and SQLite scenario store health."""
     db_ok = _get_repo(request).ping()
+    if not db_ok:
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     return HealthResponse(
         status="ok" if db_ok else "degraded",
         database="ok" if db_ok else "error",
