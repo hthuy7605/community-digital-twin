@@ -42,8 +42,11 @@ def load_settings() -> Settings:
     except ValueError as exc:
         raise ValueError(f"Invalid PORT value: {raw_port!r}") from exc
 
-    db_raw = os.environ.get("DATABASE_PATH", "./data/community_twin.db").strip()
-    database_path = Path(db_raw or "./data/community_twin.db")
+    default_db = (
+        "/tmp/community_twin.db" if os.environ.get("VERCEL") else "./data/community_twin.db"
+    )
+    db_raw = os.environ.get("DATABASE_PATH", default_db).strip()
+    database_path = Path(db_raw or default_db)
 
     origins_raw = os.environ.get("CORS_ORIGINS", DEFAULT_CORS_ORIGINS)
     cors_origins = [origin.strip() for origin in origins_raw.split(",") if origin.strip()]

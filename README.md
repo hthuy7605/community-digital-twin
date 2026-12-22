@@ -87,6 +87,16 @@ docker compose down
    ```
    Open http://localhost:5173 (Vite proxies `/api/*` to `http://localhost:8000`).
 
+### Option 3: Deploy on Vercel (Free Tier — All-in-One)
+
+This repository includes `vercel.json`, `api/index.py`, and root `requirements.txt` so both the Vite React UI and the Python FastAPI Monte Carlo backend deploy together on Vercel's Hobby (Free) tier with zero extra configuration:
+
+1. Go to [vercel.com/new](https://vercel.com/new) and import your GitHub repository.
+2. Keep the repository root as the **Root Directory** (Vercel automatically reads `vercel.json`).
+3. Click **Deploy** — no secrets or environment variables are required.
+
+> **Serverless Storage Note:** On Vercel (`VERCEL=1`), SQLite defaults to `/tmp/community_twin.db`, which is ephemeral across cold starts/instances. Use Docker Compose or local mode for persistent saved scenarios.
+
 ---
 
 ## Running Tests & Static Verification
@@ -138,7 +148,7 @@ See [ASSUMPTIONS.md](./ASSUMPTIONS.md) for the complete mathematical model. Key 
 - **Single-Zone Aggregation:** Treats the community as one aggregate pool without modeling spatial infrastructure topology, vulnerable subgroups, or last-mile delivery bottlenecks.
 - **No Automatic Cross-Resource Coupling:** In v1, power outages do not automatically degrade water pumping capacity unless modeled explicitly by the user via per-resource disruption sliders.
 - **No Economic / Staffing Trade-Offs:** Intervention costs, shelf-life/spoilage, and emergency responder staffing constraints are not quantified.
-- **Single-Node SQLite Storage:** Saved scenarios live in a local SQLite database without multi-user access controls (appropriate for local/educational workshops).
+- **Single-Node SQLite Storage:** Saved scenarios live in a local SQLite database without multi-user access controls (appropriate for local/educational workshops). When deployed on Vercel Serverless (`VERCEL=1`), SQLite writes to ephemeral `/tmp` storage and resets across cold starts.
 
 ---
 

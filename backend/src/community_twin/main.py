@@ -34,6 +34,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         ),
         lifespan=lifespan,
     )
+    application.state.repo = repo
+    application.state.settings = resolved_settings
     application.add_middleware(
         CORSMiddleware,
         allow_origins=resolved_settings.cors_origins,
