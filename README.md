@@ -87,9 +87,9 @@ docker compose down
    ```
    Open http://localhost:5173 (Vite proxies `/api/*` to `http://localhost:8000`).
 
-### Option 3: Deploy on Vercel (Free Tier — All-in-One)
+### Option 3: Deploy on Vercel (Free Tier — Multi-Service)
 
-This repository includes `vercel.json`, `api/index.py`, and root `requirements.txt` so both the Vite React UI and the Python FastAPI Monte Carlo backend deploy together on Vercel's Hobby (Free) tier with zero extra configuration:
+This repository uses **Vercel Services** (`vercel.json`) with two services (`frontend` on Vite and `backend` on FastAPI via `backend/main.py`) routed under a single domain (`/api/*` → `backend`, `/*` → `frontend`):
 
 1. Go to [vercel.com/new](https://vercel.com/new) and import your GitHub repository.
 2. Keep the repository root as the **Root Directory** (Vercel automatically reads `vercel.json`).
