@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { runSimulationApi } from "../api/client";
 import { AssumptionsPanel } from "../components/AssumptionsPanel";
 import { DisclaimerBanner } from "../components/DisclaimerBanner";
+import { KpiGrid } from "../components/KpiGrid";
 import { ParamTooltip } from "../components/ParamTooltip";
 import { PARAMETER_GUIDES, type ParameterKey } from "../data/parameterGuides";
 import type { SimulationConfig } from "../types/simulation";
@@ -116,5 +117,47 @@ describe("Base educational components & API client", () => {
 
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+  });
+
+  it("keeps tooltip open when clicked after hover/focus (touch & click safe)", async () => {
+    const user = userEvent.setup();
+    render(<ParamTooltip label="Outage Duration" guide={PARAMETER_GUIDES.duration_days} />);
+
+    const trigger = screen.getByRole("button", { name: /about outage duration/i });
+    await user.click(trigger);
+    expect(screen.getByRole("tooltip")).toBeInTheDocument();
+  });
+
+  it("distinguishes tail stockout risk from zero baseline gap in KpiGrid", () => {
+    const zeroMedianWithTail = {
+      key: "water" as const,
+      label: "Potable Water",
+      unit: "Liters",
+      gap: [],
+      stock: [],
+      demand: [],
+      supply: [],
+      kpis: {
+        total_unmet_demand_p50: 0,
+        total_unmet_demand_p90: 1200,
+        peak_daily_gap_p50: 0,
+        peak_daily_gap_p90: 1200,
+        expected_shortage_days: 0.1,
+        stockout_probability_pct: 2.0,
+      },
+    };
+    render(
+      <KpiGrid
+        baseline={zeroMedianWithTail}
+        intervention={zeroMedianWithTail}
+        comparison={{
+          unmet_demand_reduction_pct: 0,
+          shortage_days_saved: 0,
+          stockout_probability_delta_pct: 0,
+        }}
+      />,
+    );
+    expect(screen.queryByText(/no baseline gap/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/0 median \(tail risk\)/i)).toBeInTheDocument();
   });
 });

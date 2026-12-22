@@ -17,7 +17,9 @@ export function KpiGrid({ baseline, intervention, comparison }: KpiGridProps) {
   const unit = baseline.unit;
   const reductionLabel =
     baseline.kpis.total_unmet_demand_p50 === 0
-      ? "No baseline gap"
+      ? baseline.kpis.stockout_probability_pct > 0
+        ? "0 median (tail risk)"
+        : "No baseline gap"
       : `-${comparison.unmet_demand_reduction_pct.toFixed(1)}%`;
 
   const cards = [
@@ -55,10 +57,7 @@ export function KpiGrid({ baseline, intervention, comparison }: KpiGridProps) {
       title: "Stockout Probability",
       baselineText: `${baseline.kpis.stockout_probability_pct.toFixed(1)}%`,
       interventionText: `${intervention.kpis.stockout_probability_pct.toFixed(1)}%`,
-      badge:
-        comparison.stockout_probability_delta_pct < 0
-          ? `${comparison.stockout_probability_delta_pct.toFixed(1)} pp`
-          : `${comparison.stockout_probability_delta_pct.toFixed(1)} pp`,
+      badge: `${comparison.stockout_probability_delta_pct.toFixed(1)} pp`,
       positive: comparison.stockout_probability_delta_pct < 0,
       sub: "Share of Monte Carlo runs experiencing any shortage",
     },

@@ -319,4 +319,56 @@ describe("Community Digital Twin App", () => {
     expect(alert).toHaveTextContent(/delete failed/i);
     expect(screen.getByText("Harbor Drill")).toBeInTheDocument();
   });
+
+  it("lets user clear and type 300 in Monte Carlo Trials without clamping mid-typing", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(client, "fetchPresets").mockResolvedValue(MOCK_PRESETS);
+    vi.spyOn(client, "fetchSavedScenarios").mockResolvedValue([]);
+    const simSpy = vi.spyOn(client, "runSimulationApi").mockResolvedValue(makeResponse());
+
+    render(<App />);
+    await screen.findByText(/-75\.0%/);
+
+    const trialsInput = screen.getByRole("spinbutton", { name: /^monte carlo trials$/i });
+    await user.clear(trialsInput);
+    await user.type(trialsInput, "300");
+    await user.tab();
+
+    expect(trialsInput).toHaveValue(300);
+    expect(screen.getByText(/parameters modified/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /run simulation/i }));
+    await waitFor(() =>
+      expect(simSpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({ trials: 300 }),
+        expect.any(AbortSignal),
+      ),
+    );
+  });
+
+  it("retries fetching saved scenarios when initial saved-scenario load fails", async () => {
+    const user = userEvent.setup();
+    const saved: SavedScenario = {
+      id: "scen-retry",
+      name: "Recovered Drill",
+      description: "Loaded after retry",
+      config: MOCK_PRESETS[0].config,
+      created_at: "2026-12-22T00:00:00Z",
+    };
+
+    vi.spyOn(client, "fetchPresets").mockResolvedValue(MOCK_PRESETS);
+    const savedSpy = vi
+      .spyOn(client, "fetchSavedScenarios")
+      .mockRejectedValueOnce(new Error("SQLite busy"))
+      .mockResolvedValueOnce([saved]);
+    vi.spyOn(client, "runSimulationApi").mockResolvedValue(makeResponse());
+
+    render(<App />);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/saved scenarios unavailable/i);
+
+    await user.click(screen.getByRole("button", { name: /retry/i }));
+    await waitFor(() => expect(savedSpy).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("Recovered Drill")).toBeInTheDocument();
+  });
 });

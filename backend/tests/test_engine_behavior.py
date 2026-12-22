@@ -250,3 +250,41 @@ def test_presets_returns_four_valid_runnable_presets() -> None:
         result = run_simulation(preset.config)
         assert "not" in result.disclaimer.lower()
         assert len(result.assumptions) >= 4
+
+
+def test_storage_capacity_cap_and_exact_daily_conservation() -> None:
+    cfg = _base_config(uncertainty_pct=0.0, trials=50)
+    res = run_simulation(cfg)
+
+    for rkey in ("water", "food", "power"):
+        spec = DEFAULT_RESOURCE_SPECS[rkey]
+        base_demand = cfg.population * spec.per_capita_demand
+        base_cap = base_demand * spec.max_capacity_days
+        int_initial = base_demand * (
+            spec.initial_reserve_days + cfg.intervention.extra_reserve_days
+        )
+        int_cap = max(base_cap, int_initial)
+
+        base_series = res.baseline.resources[rkey]
+        int_series = res.intervention.resources[rkey]
+
+        for pt in base_series.stock:
+            assert pt.p90 <= base_cap + 1e-2
+        for pt in int_series.stock:
+            assert pt.p90 <= int_cap + 1e-2
+
+        # Verify exact deterministic day-by-day conservation:
+        # served + gap == demand and stock(t) == clip(available - demand, 0, cap)
+        prev_stock = base_demand * spec.initial_reserve_days
+        for idx in range(cfg.horizon_days):
+            demand = base_series.demand[idx].p50
+            supply = base_series.supply[idx].p50
+            gap = base_series.gap[idx].p50
+            stock = base_series.stock[idx].p50
+
+            available = prev_stock + supply
+            served = min(demand, available)
+            assert served + gap == pytest.approx(demand, abs=0.05)
+            assert gap == pytest.approx(max(0.0, demand - available), abs=0.05)
+            assert stock == pytest.approx(min(base_cap, max(0.0, available - demand)), abs=0.05)
+            prev_stock = stock

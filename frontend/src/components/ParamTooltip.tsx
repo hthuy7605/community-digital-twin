@@ -36,7 +36,7 @@ export function ParamTooltip({ label, guide, children }: ParamTooltipProps) {
         aria-describedby={open ? tooltipId : undefined}
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={() => setOpen(true)}
         className="inline-flex h-4 w-4 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-teal-700 focus:text-teal-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
       >
         <Info className="h-3.5 w-3.5" aria-hidden="true" />

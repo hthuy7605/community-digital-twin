@@ -12,7 +12,7 @@
 - **Monte Carlo Uncertainty & Fair Comparison:** Runs 50–1,000 seeded trials using **Common Random Numbers (CRN)** so Baseline vs. Intervention differences isolate policy impact rather than random noise, reporting `P10 / P50 / P90` daily bands and stockout probabilities.
 - **Interactive Scenario Workbench (React + TypeScript + Plotly.js):**
   - 4 curated disruption presets (*Coastal Storm & Grid Outage*, *Prolonged Drought*, *Regional Winter Supply Chain Freeze*, *Multi-Hazard Peak Demand Surge*).
-  - Real-time sliders for community size, horizon, stochastic uncertainty, per-resource disruptions, and intervention levers (extra reserves, conservation rationing, emergency aid & mobilization delay).
+  - Interactive parameter sliders (with hover/focus guides, pending-change indicator, and explicit **Run Simulation** trigger) for community size, horizon, stochastic uncertainty, per-resource disruptions, and intervention levers (extra reserves, conservation rationing, emergency aid & mobilization delay).
   - Interactive Plotly.js fan charts (`P10–P90` envelopes + `P50` medians + shaded outage window) with zoom, pan, unified hover comparison, and PNG export.
   - Persistent local **SQLite** scenario storage for saving, reloading, and deleting custom synthetic scenarios (zero PII).
 - **Transparent Assumptions & Behavioral Test Suite:** Automated `pytest` behavioral/invariant tests (conservation, determinism, monotonicity, boundary cases), FastAPI/SQLite tests, `mypy --strict`, `ruff`, and React/Vitest UI tests.
@@ -125,7 +125,7 @@ npm run build
 ## Privacy & Secrets Posture
 
 - **Zero Personal Information (PII):** The application has no user accounts, does not collect names/emails/addresses/IPs, and persists only synthetic numerical scenario configurations.
-- **No Hardcoded Secrets:** All runtime configuration (`HOST`, `PORT`, `DATABASE_PATH`, `CORS_ORIGINS`, `VITE_API_BASE_URL`) is loaded from environment variables. `.env` and `*.db` files are excluded via `.gitignore`; only `.env.example` is committed.
+- **No Hardcoded Secrets:** All runtime configuration (`HOST`, `PORT`, `DATABASE_PATH`, `CORS_ORIGINS`, `VITE_API_BASE_URL`) is loaded from environment variables (and `.env` locally via `python-dotenv`, without overriding explicit environment variables). `.env` and `*.db` files are excluded via `.gitignore`; only `.env.example` is committed. Docker Compose binds ports to `127.0.0.1` by default so the unauthenticated local API is not exposed to the LAN.
 - **Open-Source Tooling Only:** Built exclusively with free, open-source libraries (Python, FastAPI, NumPy, SQLite, React, TypeScript, Vite, Tailwind CSS, Plotly.js, Vitest, Pytest, Docker, Nginx).
 
 ---

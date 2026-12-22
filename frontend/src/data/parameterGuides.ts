@@ -146,20 +146,20 @@ export const PARAMETER_GUIDES: Record<ParameterKey, ParameterGuide> = {
     summary:
       "External emergency inflow (e.g., water tankers, food deliveries, mobile generators) as a % of normal daily demand.",
     increase:
-      "Directly replaces lost supply during active disruption days, shrinking sustained shortage gaps and stockout risk.",
+      "Directly replaces lost supply during active outage and recovery days, shrinking sustained shortage gaps and stockout risk.",
     decrease:
       "Limits mid-crisis inflow so recovery depends mostly on reserves and rationing.",
     interaction:
-      "Only takes effect after Aid Mobilization Delay has elapsed and while the disruption is active; ineffective for short outages if Aid Delay >= Outage Duration.",
+      "Activates once Aid Mobilization Delay has elapsed and continues throughout both Outage Duration and Recovery Ramp (whenever supply loss > 0%); ineffective only if Aid Delay >= Outage Duration + Recovery Ramp.",
   },
   aid_delay_days: {
     summary:
       "Days after Outage Start Day before Emergency Aid Inflow begins arriving in the community.",
     increase:
-      "Leaves a wider unprotected gap early in the crisis; if delay exceeds outage length, aid arrives too late to help.",
+      "Leaves a wider unprotected gap early in the crisis; if delay reaches Outage Duration + Recovery Ramp, aid arrives after supply loss has already ended.",
     decrease:
       "Brings emergency supply online sooner (0 days = immediate response), cutting both peak gap and shortage days.",
     interaction:
-      "Tightly coupled with Emergency Aid Inflow and Extra Reserves: longer Aid Delay requires more Pre-positioned Extra Reserves or Rationing to bridge the early gap.",
+      "Tightly coupled with Emergency Aid Inflow, Recovery Ramp, and Extra Reserves: longer Aid Delay requires more Pre-positioned Extra Reserves or Rationing to bridge the early gap.",
   },
 };

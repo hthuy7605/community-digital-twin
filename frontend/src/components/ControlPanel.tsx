@@ -1,5 +1,5 @@
 import { Bookmark, Play, RotateCcw, Save, Sliders, Trash2 } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { PARAMETER_GUIDES, type ParameterGuide } from "../data/parameterGuides";
 import type {
   DisruptionConfig,
@@ -18,6 +18,7 @@ interface ControlPanelProps {
   config: SimulationConfig;
   activeResource: ResourceKey;
   isLoading: boolean;
+  hasPendingChanges: boolean;
   onSelectPreset: (preset: ScenarioPreset) => void;
   onLoadSaved: (scenario: SavedScenario) => void;
   onSaveScenario: (name: string, description: string) => Promise<void>;
@@ -92,6 +93,7 @@ export function ControlPanel({
   config,
   activeResource,
   isLoading,
+  hasPendingChanges,
   onSelectPreset,
   onLoadSaved,
   onSaveScenario,
@@ -103,6 +105,38 @@ export function ControlPanel({
   const [scenarioDesc, setScenarioDesc] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [trialsDraft, setTrialsDraft] = useState(String(config.trials));
+  const [seedDraft, setSeedDraft] = useState(String(config.seed));
+
+  useEffect(() => {
+    setTrialsDraft(String(config.trials));
+  }, [config.trials]);
+
+  useEffect(() => {
+    setSeedDraft(String(config.seed));
+  }, [config.seed]);
+
+  const commitTrialsDraft = () => {
+    const parsed = Number.parseInt(trialsDraft, 10);
+    const clamped = Number.isNaN(parsed)
+      ? config.trials
+      : Math.min(1000, Math.max(50, parsed));
+    setTrialsDraft(String(clamped));
+    if (clamped !== config.trials) {
+      onChangeConfig({ ...config, trials: clamped });
+    }
+  };
+
+  const commitSeedDraft = () => {
+    const parsed = Number.parseInt(seedDraft, 10);
+    const clamped = Number.isNaN(parsed)
+      ? config.seed
+      : Math.min(2_147_483_647, Math.max(0, parsed));
+    setSeedDraft(String(clamped));
+    if (clamped !== config.seed) {
+      onChangeConfig({ ...config, seed: clamped });
+    }
+  };
 
   const currentDisruption = config.disruptions[activeResource];
 
@@ -244,13 +278,16 @@ export function ControlPanel({
               min={50}
               max={1000}
               step={50}
-              value={config.trials}
-              onChange={(e) =>
-                onChangeConfig({
-                  ...config,
-                  trials: Math.min(1000, Math.max(50, Number(e.target.value) || 50)),
-                })
-              }
+              value={trialsDraft}
+              onChange={(e) => {
+                const raw = e.target.value;
+                setTrialsDraft(raw);
+                const parsed = Number.parseInt(raw, 10);
+                if (!Number.isNaN(parsed) && parsed >= 50 && parsed <= 1000) {
+                  onChangeConfig({ ...config, trials: parsed });
+                }
+              }}
+              onBlur={commitTrialsDraft}
               className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-xs tabular-nums focus:border-teal-600 focus:outline-none"
             />
           </div>
@@ -267,14 +304,17 @@ export function ControlPanel({
               id="seed-input"
               type="number"
               min={0}
-              max={999999}
-              value={config.seed}
-              onChange={(e) =>
-                onChangeConfig({
-                  ...config,
-                  seed: Math.max(0, Number(e.target.value) || 0),
-                })
-              }
+              max={2147483647}
+              value={seedDraft}
+              onChange={(e) => {
+                const raw = e.target.value;
+                setSeedDraft(raw);
+                const parsed = Number.parseInt(raw, 10);
+                if (!Number.isNaN(parsed) && parsed >= 0 && parsed <= 2_147_483_647) {
+                  onChangeConfig({ ...config, seed: parsed });
+                }
+              }}
+              onBlur={commitSeedDraft}
               className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-xs tabular-nums focus:border-teal-600 focus:outline-none"
             />
           </div>
@@ -407,6 +447,12 @@ export function ControlPanel({
           guide={PARAMETER_GUIDES.aid_delay_days}
           onChange={(aid_delay_days) => updateIntervention({ aid_delay_days })}
         />
+
+        {hasPendingChanges && (
+          <p className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-medium text-amber-900">
+            Parameters modified — click Run Simulation to update results.
+          </p>
+        )}
 
         <button
           type="button"

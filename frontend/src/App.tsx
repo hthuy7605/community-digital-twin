@@ -36,10 +36,12 @@ export default function App() {
   const [activePresetId, setActivePresetId] = useState<string | null>(null);
   const [savedScenarios, setSavedScenarios] = useState<SavedScenario[]>([]);
   const [config, setConfig] = useState<SimulationConfig | null>(null);
+  const [lastSimulatedConfig, setLastSimulatedConfig] = useState<SimulationConfig | null>(null);
   const [activeResource, setActiveResource] = useState<ResourceKey>("water");
   const [result, setResult] = useState<SimulationResponse | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [retryAction, setRetryAction] = useState<"bootstrap" | "simulate" | "scenarios">("bootstrap");
 
   const simAbortRef = useRef<AbortController | null>(null);
   const bootAbortRef = useRef<AbortController | null>(null);
@@ -51,10 +53,12 @@ export default function App() {
 
     setIsLoading(true);
     setError(null);
+    setRetryAction("simulate");
     try {
       const response = await runSimulationApi(nextConfig, controller.signal);
       if (!controller.signal.aborted) {
         setResult(response);
+        setLastSimulatedConfig(nextConfig);
       }
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
@@ -62,11 +66,27 @@ export default function App() {
       }
       if (!controller.signal.aborted) {
         setError(err instanceof Error ? err.message : "Unable to run simulation.");
+        setRetryAction("simulate");
       }
     } finally {
       if (!controller.signal.aborted) {
         setIsLoading(false);
       }
+    }
+  }, []);
+
+  const reloadSavedScenarios = useCallback(async () => {
+    setError(null);
+    try {
+      const loaded = await fetchSavedScenarios();
+      setSavedScenarios(loaded);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? `Saved scenarios unavailable: ${err.message}`
+          : "Saved scenarios unavailable.",
+      );
+      setRetryAction("scenarios");
     }
   }, []);
 
@@ -77,6 +97,7 @@ export default function App() {
 
     setIsLoading(true);
     setError(null);
+    setRetryAction("bootstrap");
     try {
       const loadedPresets = await fetchPresets(controller.signal);
       if (controller.signal.aborted) return;
@@ -103,6 +124,7 @@ export default function App() {
         await executeSimulation(initial.config);
         if (savedLoadWarning && !controller.signal.aborted) {
           setError(savedLoadWarning);
+          setRetryAction("scenarios");
         }
       } else {
         setIsLoading(false);
@@ -110,6 +132,7 @@ export default function App() {
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") return;
       setError(err instanceof Error ? err.message : "Failed to initialize simulator.");
+      setRetryAction("bootstrap");
       setIsLoading(false);
     }
   }, [executeSimulation]);
@@ -154,6 +177,22 @@ export default function App() {
     setActivePresetId(null);
     setConfig(next);
   };
+
+  const handleRetry = () => {
+    if (retryAction === "scenarios") {
+      void reloadSavedScenarios();
+    } else if (retryAction === "simulate" && config) {
+      void executeSimulation(config);
+    } else {
+      void bootstrap();
+    }
+  };
+
+  const hasPendingChanges = Boolean(
+    config &&
+      lastSimulatedConfig &&
+      JSON.stringify(config) !== JSON.stringify(lastSimulatedConfig),
+  );
 
   const activeBaseline = result?.baseline.resources[activeResource];
   const activeIntervention = result?.intervention.resources[activeResource];
@@ -208,7 +247,7 @@ export default function App() {
             </div>
             <button
               type="button"
-              onClick={() => (config ? void executeSimulation(config) : void bootstrap())}
+              onClick={handleRetry}
               className="inline-flex items-center gap-1.5 rounded-md bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-800"
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -226,6 +265,7 @@ export default function App() {
               config={config}
               activeResource={activeResource}
               isLoading={isLoading}
+              hasPendingChanges={hasPendingChanges}
               onSelectPreset={handleSelectPreset}
               onLoadSaved={handleLoadSaved}
               onSaveScenario={handleSaveScenario}

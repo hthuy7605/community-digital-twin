@@ -6,7 +6,20 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 DEFAULT_CORS_ORIGINS = "http://localhost:5173,http://localhost:3000"
+
+
+def _load_local_env() -> None:
+    """Load non-secret local defaults from .env if present (never overriding OS env)."""
+    candidates = [
+        Path.cwd() / ".env",
+        Path(__file__).resolve().parents[3] / ".env",
+    ]
+    for env_path in candidates:
+        if env_path.is_file():
+            load_dotenv(env_path, override=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -21,6 +34,7 @@ class Settings:
 
 def load_settings() -> Settings:
     """Load non-secret runtime settings from environment variables."""
+    _load_local_env()
     host = os.environ.get("HOST", "0.0.0.0").strip() or "0.0.0.0"
     raw_port = os.environ.get("PORT", "8000").strip()
     try:
